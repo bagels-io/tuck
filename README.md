@@ -100,8 +100,11 @@ section's end is hidden.
 - **Your pointer moves by itself sometimes.** Tuck moves items the way you
   would, with a Command-drag, so the pointer jumps briefly when you move an
   item from Settings. It also happens the first time Tuck starts with a wide
-  external display, when it puts its spacers in place (see
-  [How it works](#how-it-works)), and if it ever has to put them back.
+  external display, or when a display change means it needs more spacers,
+  while it puts them in place (see [How it works](#how-it-works)).
+- **A small gap left of the toggle.** With a wide display, the spacers stay
+  in the bar while the hidden items show, so macOS never loses their place.
+  macOS pads each item, so that's about 16 points of blank space per spacer.
 - **The items slide.** Showing and hiding animates, more noticeably on a
   big screen. The animation belongs to macOS and Tuck can't turn it off
   (Reduce Motion doesn't either).
@@ -143,7 +146,8 @@ the hidden items go with it. Some details, all measured on macOS 27:
   divider doesn't fit there either.
 - macOS puts a new status item at the far left of the bar, past the hidden
   items. Tuck Command-drags its spacers next to the toggle once, and macOS
-  remembers the spot. After each hide Tuck checks that only its own items are
+  remembers the spot. The spacers stay in the bar (at zero width while the
+  hidden items show): one taken out loses its spot. After each hide Tuck checks that only its own items are
   left of the toggle and puts them back in order if anything got through.
 - On a notched screen, an item that reaches behind the notch makes macOS
   draw its own "«" overflow button over it, so the toggle stays clear of the

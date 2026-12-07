@@ -52,7 +52,9 @@ open at login. No third-party dependencies, no network.
   So nothing may be wider than half the narrowest screen; wider screens get
   blank spacer items between the divider and the toggle (`Layout.collapsePlan`).
 - New status items land at the far left, and a hidden status item
-  (`isVisible = false`) can lose its slot when others move. So
+  (`isVisible = false`) can lose its slot when others move. So the spacers a
+  screen needs stay visible while expanded, at length 0 (macOS still pads
+  each by ~16 pt, so unneeded ones are hidden). And
   `MenuBarModel.arrangeSpacers` Command-drags the spacers beside the toggle,
   at launch and whenever `verifyCollapsed` finds anything but Tuck's items
   left of the toggle after a collapse. Spacers stay shown (narrow) while the

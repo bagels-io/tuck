@@ -27,10 +27,16 @@ final class ControlItems {
 
     let icon: NSStatusItem
     let divider: NSStatusItem
-    /// Blank items between the divider and the toggle, right to left. Only
-    /// shown while collapsed, and only when a wider screen needs them.
+    /// Blank items between the divider and the toggle, right to left. The
+    /// ones the screens need stay in the bar, at `idleSpacerLength` while
+    /// expanded: macOS loses track of where a hidden (`isVisible = false`)
+    /// status item belongs when others move, and putting it back takes a
+    /// Command-drag, which moves the pointer. Each one in the bar costs a
+    /// little blank space (macOS pads every item), so the rest are hidden.
     let spacers: [NSStatusItem]
     static let spacerCount = 3
+    /// A spacer's length while it isn't needed.
+    static let idleSpacerLength: CGFloat = 0
     private(set) var state: State = .expanded
     /// Show the divider while expanded (the settings window reads sections
     /// from it and drops items beside it). Otherwise it's hidden then: even
@@ -77,21 +83,21 @@ final class ControlItems {
             let plan = collapsePlan()
             divider.isVisible = true
             for (i, spacer) in spacers.enumerated() {
-                if i < plan.spacers.count {
-                    spacer.length = plan.spacers[i]
-                    spacer.isVisible = true
-                } else {
-                    spacer.isVisible = false
-                }
+                if i < plan.spacers.count { spacer.length = plan.spacers[i] }
+                spacer.isVisible = i < plan.spacers.count
             }
             divider.length = plan.divider
             icon.length = plan.icon
             icon.button?.image = Self.glyph(expanded: false, width: plan.icon)
         case .expanded:
-            // While items may be moved (settings window open), keep the
-            // spacers in the bar too, narrow: macOS loses track of where a
-            // hidden status item belongs when others move around it.
-            showSpacersForArranging(dividerShownWhenExpanded ? min(collapsePlan().spacers.count, spacers.count) : 0)
+            // Keep the spacers the screens need in the bar, idle; while items
+            // may be moved (settings window open), wide enough to find and
+            // drop beside.
+            let needed = min(collapsePlan().spacers.count, spacers.count)
+            for (i, spacer) in spacers.enumerated() {
+                spacer.length = dividerShownWhenExpanded ? Self.dividerLength : Self.idleSpacerLength
+                spacer.isVisible = i < needed
+            }
             divider.length = Self.dividerLength
             divider.isVisible = dividerShownWhenExpanded
             icon.length = Self.iconLength
@@ -100,7 +106,7 @@ final class ControlItems {
     }
 
     /// Shows the first `count` spacers, narrow, so they can be found and
-    /// dragged into place. Call while expanded; `apply` hides them again.
+    /// dragged into place. Call while expanded; `apply` shrinks them again.
     func showSpacersForArranging(_ count: Int) {
         for (i, spacer) in spacers.enumerated() {
             spacer.length = Self.dividerLength
