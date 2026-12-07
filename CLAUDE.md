@@ -65,4 +65,7 @@ open at login. No third-party dependencies, no network.
 - Room is measured from the screen's left edge: status items squeeze the
   app's menus, so the divider mustn't fit even over them.
 - Only read sections while expanded: collapsed, hidden items aren't listed.
+- MenuBarAgent's AX tree lags its drawing by ~1 s after a hide: it still
+  lists hidden items at their old frames. `verifyCollapsed` re-scans until
+  it settles; don't act on a single scan right after a state change.
 - The app makes no network requests. Keep it that way.

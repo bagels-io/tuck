@@ -104,7 +104,7 @@ final class MenuBarModel: ObservableObject {
     /// toggle, rightmost (spacer 1) last. macOS remembers where they end up.
     func arrangeSpacers() async {
         guard AX.isTrusted, !isBusy else { return }
-        let count = min(controls.collapsePlan().spacers.count, controls.spacers.count)
+        let count = controls.neededSpacers
         guard count > 0 else { return }
         isBusy = true
         defer { isBusy = false }
@@ -161,16 +161,35 @@ final class MenuBarModel: ObservableObject {
     /// Checks, while collapsed, that nothing but Tuck's own items sits left
     /// of the toggle (every other item there should have been hidden), and
     /// puts the spacers back in order if something got through.
+    ///
+    /// MenuBarAgent's Accessibility tree lags what it draws: for a while
+    /// after a hide it still lists the hidden items where they were. So a
+    /// leak only counts once it has lasted for several scans in a row.
     func verifyCollapsed() async {
-        guard AX.isTrusted, !isBusy, controls.state == .collapsed else { return }
-        let result = await scan()
-        guard let icon = result.icon else { return }
-        let leaked = result.items.filter { $0.frame.maxX <= icon.minX + 1 }
-        let dividerShowing = result.divider != nil
-        guard !leaked.isEmpty || dividerShowing else { return }
+        let start = Date()
+        var leaked: [MenuBarItem] = []
+        var dividerShowing = false
+        for attempt in 0..<Self.verifyScans {
+            if attempt > 0 { try? await Task.sleep(nanoseconds: Self.verifyInterval) }
+            guard AX.isTrusted, !isBusy, controls.state == .collapsed else { return }
+            let result = await scan()
+            guard let icon = result.icon else { return }
+            leaked = result.items.filter { $0.frame.maxX <= icon.minX + 1 }
+            dividerShowing = result.divider != nil
+            if leaked.isEmpty && !dividerShowing {
+                if attempt > 0 {
+                    Diagnostics.note(String(format: "collapse settled after %.1fs", Date().timeIntervalSince(start)))
+                }
+                return
+            }
+        }
         Diagnostics.note("collapsed but showing \(leaked.map(\.id)) divider showing: \(dividerShowing); rearranging")
         await arrangeSpacers()
     }
+
+    /// How long `verifyCollapsed` gives the Accessibility tree to catch up.
+    private static let verifyScans = 8
+    private static let verifyInterval: UInt64 = 400_000_000
 
     /// Moves an item to just before or after another one, in either section.
     func move(itemID: String, beside targetID: String, after: Bool) async {

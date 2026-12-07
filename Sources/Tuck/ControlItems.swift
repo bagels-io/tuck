@@ -81,10 +81,11 @@ final class ControlItems {
         switch newState {
         case .collapsed:
             let plan = collapsePlan()
+            let needed = neededSpacers
             divider.isVisible = true
             for (i, spacer) in spacers.enumerated() {
-                if i < plan.spacers.count { spacer.length = plan.spacers[i] }
-                spacer.isVisible = i < plan.spacers.count
+                spacer.length = i < plan.spacers.count ? plan.spacers[i] : Self.idleSpacerLength
+                spacer.isVisible = i < needed
             }
             divider.length = plan.divider
             icon.length = plan.icon
@@ -93,7 +94,7 @@ final class ControlItems {
             // Keep the spacers the screens need in the bar, idle; while items
             // may be moved (settings window open), wide enough to find and
             // drop beside.
-            let needed = min(collapsePlan().spacers.count, spacers.count)
+            let needed = neededSpacers
             for (i, spacer) in spacers.enumerated() {
                 spacer.length = dividerShownWhenExpanded ? Self.dividerLength : Self.idleSpacerLength
                 spacer.isVisible = i < needed
@@ -112,6 +113,18 @@ final class ControlItems {
             spacer.length = Self.dividerLength
             spacer.isVisible = i < count
         }
+    }
+
+    /// How many spacers the screens need, which stay in the bar. Until macOS
+    /// has placed the toggle (just after launch) the plan can't be worked
+    /// out, so the count from last time is used: hiding a spacer then would
+    /// lose its place.
+    var neededSpacers: Int {
+        let key = "spacersNeeded"
+        guard iconRightEdge != nil else { return min(UserDefaults.standard.integer(forKey: key), spacers.count) }
+        let n = min(collapsePlan().spacers.count, spacers.count)
+        if UserDefaults.standard.integer(forKey: key) != n { UserDefaults.standard.set(n, forKey: key) }
+        return n
     }
 
     /// Re-fits the items, e.g. after the frontmost app (and so the width of

@@ -124,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 Task { await self.model.move(itemID: parts[0], beside: parts[1], after: parts[2] == "after") }
             }
         }
-        // Test hook: toggle as a click on the arrow would.
+        // Test hook: toggle as a click on the arrow would, check included.
         DistributedNotificationCenter.default().addObserver(
             forName: Notification.Name("io.bagels.tuck.toggle"), object: nil, queue: .main
         ) { [weak self] _ in
@@ -132,6 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 guard let self else { return }
                 self.controls.apply(self.controls.state == .collapsed ? .expanded : .collapsed, reason: "toggle hook")
                 self.scheduleAutoHide()
+                self.verifySoon()
             }
         }
         // Test hook: open the settings window and save a picture of it (no
